@@ -7,6 +7,7 @@ export const yearEnd = new Date(wrappedYear + 1, 0, 1);
 
 export function summarizeWrapped(sessions: PumpingSession[], now = new Date()) {
   const days = new Map<number, { sessions: number; ml: number }>();
+  let firstDay: Date | null = null;
   let busiestDay: { date: Date; sessions: number } | null = null;
   let biggestMilkDay: { date: Date; ml: number } | null = null;
   let largestPump: { date: Date; ml: number } | null = null;
@@ -20,6 +21,7 @@ export function summarizeWrapped(sessions: PumpingSession[], now = new Date()) {
 
     count++;
     const date = startOfDay(start);
+    if (!firstDay || date < firstDay) firstDay = date;
     const day = days.get(date.getTime()) ?? { sessions: 0, ml: 0 };
     day.sessions++;
     days.set(date.getTime(), day);
@@ -46,6 +48,7 @@ export function summarizeWrapped(sessions: PumpingSession[], now = new Date()) {
   return {
     count,
     days: days.size,
+    firstDay,
     busiestDay,
     biggestMilkDay,
     largestPump,

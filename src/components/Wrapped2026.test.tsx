@@ -32,8 +32,9 @@ it('loads on demand, updates cached data and cleans up after the story', () => {
   act(() => update([{ startedAt: new Date(2026, 1, 2), duration: 65, volume: 120 }], false));
   expect(screen.queryByText(/Some sessions may be missing/)).toBeNull();
   expect(screen.getByText('1 day')).toBeVisible();
+  expect(screen.getByText('You logged 1 session on February 2.')).toBeVisible();
   click('Next slide');
-  expect(screen.getByText('120 mL')).toBeVisible();
+  expect(screen.getByText('0.12 L')).toBeVisible();
   click('Previous slide');
   click('Next slide');
   click('Next slide');
@@ -46,12 +47,24 @@ it('loads on demand, updates cached data and cleans up after the story', () => {
   ], false));
   expect(screen.getByText('2 sessions')).toBeVisible();
   expect(screen.getAllByText('February 2, 2026')).toHaveLength(2);
-  expect(screen.getByText('Your biggest milk day')).toBeVisible();
+  expect(screen.getByText('Most milk in one day')).toBeVisible();
   expect(screen.getByText('220 mL')).toBeVisible();
   expect(screen.getByText('190 mL')).toBeVisible();
   expect(screen.getByText('March 12, 2026')).toBeVisible();
   click('Next slide');
   expect(screen.getByText('1 hr 5 min')).toBeVisible();
+  click('Next slide');
+  expect(screen.getByLabelText('Next slide')).toBeDisabled();
+  expect(screen.getByText('0.41 L')).toBeVisible();
+  expect(screen.getByText('≈ 0.02 gallons · 19 L each')).toBeVisible();
+  expect(screen.getByText('1 hr 5 min')).toBeVisible();
+  expect(screen.getByText('220 mL')).toBeVisible();
+  expect(screen.getByText('190 mL')).toBeVisible();
+  expect(screen.getByText('Mar 12, 2026')).toBeVisible();
+  expect(screen.getByText('2 sessions')).toBeVisible();
+  expect(screen.getByText('3')).toBeVisible();
+  expect(screen.getByText('2')).toBeVisible();
+  expect(screen.getByText('Milk by month (L)')).toBeVisible();
   click('Close');
   expect(unsubscribe).toHaveBeenCalledOnce();
 });
@@ -85,7 +98,7 @@ it('shares only the current slide as a PNG and respects arrow key boundaries', a
   await waitFor(() => expect(screen.getByRole('button', { name: 'Share' })).toBeEnabled());
   const captured = vi.mocked(toBlob).mock.calls.slice(-1)[0]?.[0];
   expect(captured).toHaveTextContent('Milk Pump Wrapped');
-  expect(captured).toHaveTextContent('120 mL');
+  expect(captured).toHaveTextContent('0.12 L');
   expect(captured).not.toHaveTextContent('Share');
   expect(share).not.toHaveBeenCalled();
   click('Share');
@@ -102,11 +115,36 @@ it('allows retry after a capture error and never downloads on share cancellation
   const download = vi.spyOn(HTMLAnchorElement.prototype, 'click');
   vi.mocked(toBlob).mockRejectedValueOnce(new Error('capture failed'));
   openSlide();
-  fireEvent.click(await screen.findByRole('button', { name: 'Retry capture' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Share' })).toBeEnabled());
   click('Share');
   await waitFor(() => expect(screen.getByRole('button', { name: 'Share' })).toBeEnabled());
   expect(share).toHaveBeenCalledOnce();
   expect(download).not.toHaveBeenCalled();
   expect(screen.queryByText('Save image')).toBeNull();
+});
+
+it('uses 19-liter gallons and shares the full recap on slide five', async () => {
+  const share = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { ...navigator, share, canShare: () => true });
+  openSlide();
+  click('Next slide');
+  expect(screen.getByText('< 0.01 gallons · 19 L each')).toBeVisible();
+  const update = vi.mocked(subscribeToSessionRange).mock.calls[0][3];
+  const records = Array.from({ length: 100 }, (_, i) => ({
+    startedAt: new Date(2026, 0, 1 + Math.floor(i / 5), i % 5), duration: 15, volume: 190,
+  }));
+  act(() => update(records, false));
+  expect(screen.getByText('19 L')).toBeVisible();
+  expect(screen.getByText('1 gallon · 19 L each')).toBeVisible();
+  for (let i = 0; i < 4; i++) fireEvent.keyDown(document, { key: 'ArrowRight' });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Share my year' })).toBeEnabled());
+  const captured = vi.mocked(toBlob).mock.calls.slice(-1)[0][0];
+  for (const text of ['My year at the pump', '19 L', '1 gallon', 'Days20', 'Sessions100', '25 hr 0 min', 'Milk by month', '5 sessions', '950 mL', '190 mL']) {
+    expect(captured).toHaveTextContent(text);
+  }
+  click('Share my year');
+  await waitFor(() => expect(share).toHaveBeenCalledWith({
+    files: [expect.objectContaining({ name: 'milk-pump-wrapped-2026-5.png' })],
+  }));
 });
