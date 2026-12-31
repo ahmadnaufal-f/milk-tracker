@@ -1,0 +1,59 @@
+name: Release Hosting 819f897
+on:
+  push:
+    branches: [release/hosting-819f897]
+permissions:
+  contents: read
+jobs:
+  hosting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 819f89770d6f78ac2620b83c5f56690e528b011d
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build merged main with public production web settings
+        run: pnpm build
+        env:
+          VITE_DOMAIN_MIGRATION_CAMPAIGN_ID: "milk-tracker-domain-2026"
+          VITE_DOMAIN_MIGRATION_DESTINATION: "https://pump.arkaes.dev"
+          VITE_DOMAIN_MIGRATION_ENABLED: "true"
+          VITE_DOMAIN_MIGRATION_OLD_ORIGINS: "https://pump.a-naufal.dev"
+          VITE_DOMAIN_MIGRATION_READY: "true"
+          VITE_DOMAIN_MIGRATION_RETIREMENT_DATE: "2026-11-10"
+          VITE_FIREBASE_API_KEY: "AIzaSyBp-SvbZVQp_pyRGP1G6qZXsppKfbWLJRQ"
+          VITE_FIREBASE_APP_ID: "1:943832676310:web:443266a7f502cfabe05677"
+          VITE_FIREBASE_AUTH_DOMAIN: "track-milk-pump.firebaseapp.com"
+          VITE_FIREBASE_MESSAGING_SENDER_ID: "943832676310"
+          VITE_FIREBASE_PROJECT_ID: "track-milk-pump"
+          VITE_FIREBASE_STORAGE_BUCKET: "track-milk-pump.firebasestorage.app"
+          VITE_FIREBASE_VAPID_KEY: "BHPmp014WyDnNowX77wm0a4iEWdUw_3cMFHdEP52cVdmHo7aFYgyc09YzPDfaRcSDQkMcR4uAr2HuiZs3qczu1U"
+          VITE_RECAPTCHA_SITE_KEY: "6LfkpD8sAAAAADmSm7OXQotET-0SJ2LAcNl77W-n"
+
+      - name: Check main is still at the approved release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "$(git rev-parse HEAD)"
+
+      - name: Deploy Firebase Hosting only
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TRACK_MILK_PUMP }}
+          projectId: track-milk-pump
+          channelId: live
+          firebaseToolsVersion: 15.32.1
