@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import TrackerListCard from '@/components/TrackerListCard';
 import MonthlySummaryCard from '@/components/MonthlySummaryCard';
 import DateSelectorCard from '@/components/DateSelectorCard';
@@ -7,14 +7,9 @@ import Wrapped2026 from '@/components/Wrapped2026';
 
 const HistoryPage: React.FC = () => {
   const [date, setDate] = useState<Date>(new Date());
-  const [month, setMonth] = useState<Date>(new Date());
-
-  useEffect(() => {
-    const currMonth = new Date(date.getFullYear(), date.getMonth(), 1);
-    if (currMonth.getTime() !== month.getTime()) {
-      setMonth(currMonth);
-    }
-  }, [date, month]);
+  const year = date.getFullYear();
+  const monthIndex = date.getMonth();
+  const month = useMemo(() => new Date(year, monthIndex, 1), [year, monthIndex]);
 
   return (
     <BasePage showBackButton={true} pageTitle="History">
