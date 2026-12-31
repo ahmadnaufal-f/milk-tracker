@@ -15,7 +15,8 @@ vi.mock('firebase/firestore', () => ({
   deleteDoc: vi.fn(), getDocFromServer, waitForPendingWrites,
 }));
 
-import { markGuestAccountLinked, prepareForDomainMigration, refreshGuestActivity } from './storage';
+import { collection, onSnapshot, where } from 'firebase/firestore';
+import { subscribeToSessionRange, markGuestAccountLinked, prepareForDomainMigration, refreshGuestActivity } from './storage';
 
 describe('prepareForDomainMigration', () => {
   beforeEach(() => {
@@ -167,5 +168,21 @@ describe('prepareForDomainMigration', () => {
 
     await expect(markGuestAccountLinked('guest-1')).resolves.toBe(false);
     expect(updateDoc).not.toHaveBeenCalled();
+  });
+});
+
+describe('subscribeToSessionRange', () => {
+  it('limits reads to one user and listens for cache status changes', () => {
+    const start = new Date(2026, 0, 1);
+    const end = new Date(2027, 0, 1);
+    const onData = vi.fn();
+    const onError = vi.fn();
+    const unsubscribe = vi.fn();
+    vi.mocked(onSnapshot).mockReturnValueOnce(unsubscribe);
+    expect(subscribeToSessionRange('guest', start, end, onData, onError)).toBe(unsubscribe);
+    expect(collection).toHaveBeenCalledWith(expect.anything(), 'users', 'guest', 'sessions');
+    expect(where).toHaveBeenCalledWith('startedAt', '>=', start.toISOString());
+    expect(where).toHaveBeenCalledWith('startedAt', '<', end.toISOString());
+    expect(onSnapshot).toHaveBeenCalledWith(undefined, { includeMetadataChanges: true }, expect.any(Function), onError);
   });
 });

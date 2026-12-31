@@ -358,3 +358,20 @@ export const subscribeToRecentSessions = (userId: string, days: number, callback
     callback(sessions);
   });
 };
+
+export function subscribeToSessionRange(
+  userId: string,
+  start: Date,
+  endExclusive: Date,
+  onData: (sessions: PumpingSession[], fromCache: boolean) => void,
+  onError: () => void,
+) {
+  const sessions = query(
+    getUserSessionsCollection(userId),
+    where('startedAt', '>=', start.toISOString()),
+    where('startedAt', '<', endExclusive.toISOString()),
+  );
+  return onSnapshot(sessions, { includeMetadataChanges: true }, snapshot => {
+    onData(snapshot.docs.map(doc => doc.data() as PumpingSession), snapshot.metadata.fromCache);
+  }, onError);
+}
