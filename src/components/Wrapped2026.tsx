@@ -1,10 +1,10 @@
 import { format } from 'date-fns';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, CalendarDays, Droplets, Milk, Sparkles } from 'lucide-react';
+import { ArrowRight, CalendarDays, Droplets, Milk, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { summarizeWrapped, yearStart, yearEnd } from '@/lib/wrapped';
 import { subscribeToSessionRange } from '@/services/storage';
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from './ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from './ui/dialog';
 import ShareWrappedSlide from './ShareWrappedSlide';
 import { Button } from './ui/button';
 
@@ -15,12 +15,12 @@ function MonthlyChart({ values }: { values: number[] }) {
   const max = Math.max(1, ...values);
   return (
     <figure className="w-full">
-      <figcaption className="mb-3 mt-1 text-lg">Milk by month (mL)</figcaption>
+      <figcaption className="mb-4 mt-5 text-sm text-[#795d6c]">Milk by month (mL)</figcaption>
       <ul className="flex gap-1">
         {values.map((ml, i) => (
-          <li key={i} className="flex-1 text-sm text-purple-900/80" title={months[i] + ' · ' + ml.toLocaleString() + ' mL'}>
-            <div aria-hidden className="mb-2 flex h-[clamp(8rem,23dvh,12rem)] items-end rounded-full bg-purple-100">
-              <div className="w-full rounded-full bg-linear-to-b from-purple-400 to-purple-600" style={{ height: ml / max * 100 + '%' }} />
+          <li key={i} className="flex-1 text-sm text-[#795d6c]" title={months[i] + ' · ' + ml.toLocaleString() + ' mL'}>
+            <div aria-hidden className="mb-2 flex h-[clamp(8rem,23dvh,12rem)] items-end rounded-t-md bg-[#f1e7e2]">
+              <div className="w-full rounded-t-md bg-[#874660]" style={{ height: ml / max * 100 + '%' }} />
             </div>
             <span aria-hidden>{months[i][0]}</span>
             <span className="sr-only">{months[i]} {ml.toLocaleString()} mL</span>
@@ -43,15 +43,15 @@ function Highlights({ summary }: { summary: Summary }) {
       value: largestPump && largestPump.ml.toLocaleString() + ' mL' },
   ];
   return (
-    <div className="w-full divide-y-2 divide-purple-200 text-left">
+    <div className="w-full divide-y divide-[#dfcfc9] text-left">
       {records.map(({ title, icon: Icon, value, date }) => (
         <div key={title} className="flex items-center gap-3 py-[clamp(0.5rem,calc(5dvh-1.25rem),1.75rem)]">
-          <Icon aria-hidden strokeWidth={1.6} className="size-[clamp(1.75rem,10vw,2.75rem)] shrink-0 text-purple-700" />
-          <div className="min-w-0 flex-1 border-l-2 border-purple-200 pl-3">
-            <h3 className="text-[clamp(0.875rem,4.4vw,1.125rem)] font-bold">{title}</h3>
+          <Icon aria-hidden strokeWidth={1.6} className="size-[clamp(1.75rem,10vw,2.75rem)] shrink-0 text-[#94586c]" />
+          <div className="min-w-0 flex-1 pl-2">
+            <h3 className="text-[clamp(0.875rem,4.4vw,1.125rem)] font-medium">{title}</h3>
             {date ? <>
-              <p className="text-[clamp(1.625rem,8.6vw,2.375rem)] font-extrabold tracking-tight text-purple-800">{value}</p>
-              <p className="text-base font-medium text-purple-900/80">{format(date, 'MMMM d, yyyy')}</p>
+              <p className="text-[clamp(1.625rem,10vw,3rem)] font-serif tracking-tight">{value}</p>
+              <p className="text-sm text-[#795d6c]">{format(date, 'MMMM d, yyyy')}</p>
             </> : <p className="text-sm">No milk volume recorded yet.</p>}
           </div>
         </div>
@@ -62,9 +62,9 @@ function Highlights({ summary }: { summary: Summary }) {
 
 function Heading() {
   return (
-    <div className="pr-5">
-      <DialogTitle className="text-[clamp(1.125rem,5.5vw,1.4rem)] font-extrabold tracking-tight">Milk Pump Wrapped</DialogTitle>
-      <DialogDescription className="mt-2 text-lg font-semibold text-purple-800/80">{new Date() < yearEnd ? '2026 so far' : 'Your 2026 in review'}</DialogDescription>
+    <div className="pr-10">
+      <DialogTitle className="text-lg font-semibold tracking-tight">Milk Pump Wrapped</DialogTitle>
+      <DialogDescription className="mt-1 text-sm text-[#795d6c]">{new Date() < yearEnd ? '2026 so far' : 'Your 2026 in review'}</DialogDescription>
     </div>
   );
 }
@@ -73,7 +73,7 @@ function Story({ summary }: { summary: Summary }) {
   const [step, setStep] = useState(0);
   const { days, count, totalMl, monthlyMl, minutes } = summary;
   const hours = Math.floor(minutes / 60);
-  const metric = 'w-full text-[clamp(1.75rem,10.5vw,3.125rem)] leading-tight font-extrabold tracking-tight text-purple-800';
+  const metric = 'w-full font-serif text-[clamp(2rem,12vw,4rem)] leading-tight tracking-tight';
   const slide = useRef<HTMLDivElement>(null);
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -87,29 +87,29 @@ function Story({ summary }: { summary: Summary }) {
 
   return (
     <>
-      <div className="relative -mx-[var(--inset)] -mt-[var(--inset)]">
-        <div ref={slide} className="font-[Arial,sans-serif] grid grid-cols-1 gap-4 p-[var(--inset)] [@media(max-height:640px)]:gap-2">
+      <div className="relative flex grow">
+        <div ref={slide} className="mx-auto flex w-full max-w-lg flex-col gap-4 px-[clamp(1.25rem,6vw,2rem)] py-5 font-[Arial,sans-serif]">
           <Heading />
           <div className="flex gap-2" aria-hidden>
-            {[0, 1, 2, 3].map(i => <div key={i} className={`h-2 flex-1 rounded-full ${i <= step ? 'bg-purple-600' : 'bg-purple-200'}`} />)}
+            {[0, 1, 2, 3].map(i => <div key={i} className={`h-[3px] flex-1 rounded-full ${i <= step ? 'bg-[#71344e]' : 'bg-[#e9dcd8]'}`} />)}
           </div>
-          <div aria-live="polite" aria-atomic="true" className="flex min-h-[clamp(18rem,51dvh,29rem)] min-w-0 flex-col items-center justify-center gap-4 [@media(max-height:640px)]:gap-2 text-center text-xl font-semibold [overflow-wrap:anywhere]">
+          <div aria-live="polite" aria-atomic="true" className="flex grow min-w-0 flex-col items-center justify-center gap-4 [@media(max-height:640px)]:gap-2 text-center text-lg [overflow-wrap:anywhere]">
             <span className="sr-only">Step {step + 1} of 4</span>
             {step === 0 && <>
-              <img className="mb-2 h-[clamp(8rem,24dvh,13rem)] object-contain" src="/wrapped-baby.webp" alt="" />
-              <p className="w-full max-w-60">You logged pumping sessions on</p>
+              <img className="mb-3 h-[clamp(8rem,31dvh,17rem)] [@media(max-height:640px)]:h-[26dvh] object-contain" src="/wrapped-baby.webp" alt="" />
+              <p className="w-full max-w-60">You pumped on</p>
               <h3 className={metric}>{days} {days === 1 ? 'day' : 'days'}</h3>
               <p className="w-full">{count.toLocaleString()} {count === 1 ? 'session' : 'sessions'} in all.</p>
             </>}
             {step === 1 && <>
-              <p className="w-full max-w-52">Drop by drop, you recorded</p>
+              <p className="w-full max-w-60">Total milk pumped</p>
               <h3 className={metric}>{totalMl.toLocaleString()} mL</h3>
               <MonthlyChart values={monthlyMl} />
             </>}
             {step === 2 && <Highlights summary={summary} />}
             {step === 3 && <>
-              <img className="mb-2 h-[clamp(8rem,24dvh,13rem)] object-contain" src="/wrapped-bottle.webp" alt="" />
-              <p className="w-full">Your time spent pumping</p>
+              <img className="mb-3 h-[clamp(8rem,31dvh,17rem)] [@media(max-height:640px)]:h-[26dvh] object-contain" src="/wrapped-bottle.webp" alt="" />
+              <p className="w-full">Time spent pumping</p>
               <h3 className={metric}>{hours > 0 && hours + ' hr '}{minutes % 60} min</h3>
               <p className="w-full max-w-64">Thank you for every minute of care.</p>
             </>}
@@ -135,17 +135,22 @@ function Recap({ uid }: { uid: string }) {
     () => setResult('error'),
   ), [uid, attempt]);
 
-  if (!result) return <><Heading /><p role="status">Gathering your sessions…</p></>;
-  if (result === 'error') return <>
-    <Heading />
-    <p role="alert">We couldn’t load your recap.</p>
-    <Button onClick={() => { setResult(undefined); setAttempt(attempt + 1); }}>Try again</Button>
-  </>;
   return <>
-    {result.summary.count ? <Story summary={result.summary} /> : (
-      <><Heading /><p role="status">No 2026 sessions to show yet. Your recap begins with your first saved session from 2026.</p></>
+    {result && result !== 'error' && result.summary.count > 0 ? (
+      <Story summary={result.summary} />
+    ) : (
+      <div className="mx-auto flex w-full max-w-lg grow flex-col gap-5 p-5">
+        <Heading />
+        {result === 'error' ? <>
+          <p role="alert">We couldn’t load your recap.</p>
+          <Button onClick={() => { setResult(undefined); setAttempt(attempt + 1); }}>Try again</Button>
+        </> : (
+          <p role="status">{result ? 'No 2026 sessions to show yet. Your recap begins with your first saved session from 2026.' : 'Gathering your sessions…'}</p>
+        )}
+      </div>
     )}
-    {result.cached && <p role="status" className="text-sm">Showing saved data from this device. Some sessions may be missing until you’re online.</p>}
+    {result && result !== 'error' && result.cached &&
+      <p role="status" className="mx-auto max-w-lg px-5 text-sm">Showing saved data from this device. Some sessions may be missing until you’re online.</p>}
   </>;
 }
 
@@ -156,13 +161,18 @@ export default function Wrapped2026() {
 
   return (
     <Dialog>
-      <DialogTrigger className="flex w-full items-center gap-3 rounded-3xl bg-linear-to-r from-purple-900 to-violet-700 p-4 text-left font-semibold text-white shadow-md">
-        <Sparkles className="text-amber-200" />
+      <DialogTrigger className="flex w-full items-center justify-between rounded-2xl bg-[#482339] px-5 py-4 text-left font-semibold text-white hover:bg-[#61334d]">
         Milk Pump Wrapped 2026
-        <ArrowRight className="ml-auto" />
+        <ArrowRight className="size-5" />
       </DialogTrigger>
-      <DialogContent className="max-h-[94dvh] max-w-[min(24rem,calc(100%-1.5rem))] grid-cols-1 [@media(max-height:640px)]:gap-2 overflow-y-auto rounded-[2rem] border-purple-100 bg-linear-to-b from-purple-50 via-white to-pink-50 [--inset:clamp(1rem,5vw,1.5rem)] p-[var(--inset)] [&_[data-slot=dialog-close]]:z-10 [&_[data-slot=dialog-close]]:size-9 [&_[data-slot=dialog-close]]:grid [&_[data-slot=dialog-close]]:place-items-center [&_[data-slot=dialog-close]]:top-2 [&_[data-slot=dialog-close]]:right-2 text-[#38143f] shadow-xl sm:max-w-sm">
-        <Recap key={user.uid} uid={user.uid} />
+      <DialogContent showCloseButton={false}
+        className="top-0 left-0 block h-dvh max-w-none translate-x-0 translate-y-0 overflow-y-auto overscroll-contain rounded-none border-0 bg-[#fff9f3] p-0 text-[#482339] shadow-none sm:max-w-none">
+        <div className="relative flex min-h-full flex-col gap-3 pt-[env(safe-area-inset-top)] pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <Recap key={user.uid} uid={user.uid} />
+          <DialogClose aria-label="Close" className="absolute top-[calc(env(safe-area-inset-top)+0.875rem)] right-[max(0.75rem,calc(50%-16rem))] grid size-11 place-items-center rounded-full hover:bg-black/5">
+            <X className="size-5" />
+          </DialogClose>
+        </div>
       </DialogContent>
     </Dialog>
   );

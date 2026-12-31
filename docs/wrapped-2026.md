@@ -2,7 +2,7 @@
 
 ## Experience
 
-Place a compact invitation above the History date picker. Opening it keeps the selected day intact. Use a mobile dialog with left and right tap zones, arrow key navigation, a step indicator and an always available close button. During 2026 label the recap as a year in progress. Keep it available after December.
+Place a compact invitation above the History date picker. Opening it keeps the selected day intact. Use a full-screen dialog with left and right tap zones, arrow key navigation, a step indicator and an always available close button. During 2026 label the recap as a year in progress. Keep it available after December.
 
 1. Open with the number of distinct days logged and the total session count.
 2. Show total milk in mL and a January–December bar chart with exact monthly values available to screen readers.

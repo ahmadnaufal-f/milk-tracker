@@ -39,7 +39,7 @@ export default function ShareWrappedSlide({ slide, step, summary }: Props) {
       const blob = await toBlob(node, {
         pixelRatio: 3,
         skipFonts: true,
-        style: { background: 'linear-gradient(#faf5ff, white, #fdf2f8)' },
+        backgroundColor: getComputedStyle(node.closest('[role=dialog]') ?? node).backgroundColor,
       });
       if (!blob) throw new Error('Missing image');
       if (!cancelled) setImage(new File([blob], `milk-pump-wrapped-2026-${step + 1}.png`, { type: 'image/png' }));
@@ -72,12 +72,12 @@ export default function ShareWrappedSlide({ slide, step, summary }: Props) {
   }
 
   return (
-    <div className="grid gap-1 text-center">
-      <Button className="h-12 rounded-full bg-linear-to-b from-purple-500 to-purple-700 text-lg font-bold text-white shadow-md hover:brightness-95"
+    <div className="mx-auto grid w-full max-w-sm gap-3 px-6 text-center">
+      <Button className="h-12 rounded-xl bg-[#482339] text-base font-semibold text-white hover:bg-[#61334d] [&_svg]:size-5"
         disabled={sharing || (!failed && !image)} onClick={share}>
         <Share2 /> {failed ? 'Retry capture' : 'Share'}
       </Button>
-      <p role="status" className="text-sm text-purple-900">
+      <p role="status" className="text-sm text-[#795d6c]">
         {failed ? 'Couldn’t capture this slide.' :
           status === 'error' ? 'Sharing failed. Try again or save the image.' :
           status === 'downloaded' ? 'PNG downloaded to your device.' : 'Tap left or right to change slides'}
