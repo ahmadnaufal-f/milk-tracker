@@ -11,19 +11,76 @@ import { Button } from './ui/button';
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 type Summary = ReturnType<typeof summarizeWrapped>;
 
-function MonthlyChart({ values }: { values: number[] }) {
+const slideCount = 5;
+const litersPerGallon = 19;
+
+function formatLiters(ml: number) {
+  const liters = ml / 1000;
+  return liters.toLocaleString(undefined, { maximumFractionDigits: liters < 1 ? 3 : 2 }) + ' L';
+}
+
+function gallonLabel(ml: number) {
+  const gallons = ml / (litersPerGallon * 1000);
+  if (gallons > 0 && gallons < 0.01) return '< 0.01 gallons';
+  const rounded = Number(gallons.toFixed(2));
+  const prefix = rounded === gallons ? '' : '≈ ';
+  return prefix + rounded.toLocaleString() + (rounded === 1 ? ' gallon' : ' gallons');
+}
+
+function PumpedVolume({ ml, compact = false }: { ml: number; compact?: boolean }) {
+  return (
+    <div className={compact ? 'flex w-full items-center justify-between text-left' : 'w-full'}>
+      <div>
+        <p className={compact ? 'text-sm' : 'text-lg'}>Total milk pumped</p>
+        <h3 className={compact
+          ? 'font-serif text-[clamp(2rem,10vw,3.5rem)] leading-tight tracking-tight'
+          : 'my-2 font-serif text-[clamp(3rem,16vw,5rem)] leading-tight tracking-tight'}>
+          {formatLiters(ml)}
+        </h3>
+        <p className={compact ? 'text-sm' : 'text-xl'}>{gallonLabel(ml)} · {litersPerGallon} L each</p>
+      </div>
+      {compact && <img className="size-[clamp(4rem,23vw,7rem)] object-contain" src="/wrapped-baby.webp" alt="" />}
+    </div>
+  );
+}
+
+function GallonIllustration({ ml }: { ml: number }) {
+  const gallons = ml / (litersPerGallon * 1000);
+  // Group large totals so the bottles stay legible on narrow phones.
+  const perIcon = Math.max(1, Math.ceil(gallons / 10));
+  const count = Math.ceil(gallons / perIcon);
+  if (!count) return null;
+  return (
+    <div aria-hidden className="flex w-full flex-wrap justify-center gap-1">
+      {Array.from({ length: count }, (_, i) => {
+        const fill = Math.min(1, gallons / perIcon - i);
+        return (
+          <svg key={i} viewBox="0 0 34 52" className="w-[8.5%] max-w-10" fill="none">
+            <path fill="#874660" d="M11 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4H11z" />
+            <path fill="#efded9" d="M12 9h10v3c0 4 9 4 9 12v22q0 4-4 4H7q-4 0-4-4V24c0-8 9-8 9-12z" />
+            <rect x="5" y={48 - 26 * fill} width="24" height={26 * fill} rx="2" fill="#b66d79" />
+            <path stroke="#fff9f3" strokeWidth="1.5" d="M3 28h28M3 42h28" />
+          </svg>
+        );
+      })}
+      {perIcon > 1 && <p className="w-full text-xs text-[#795d6c]">{perIcon} gallons per icon</p>}
+    </div>
+  );
+}
+
+function MonthlyChart({ values, compact = false }: { values: number[]; compact?: boolean }) {
   const max = Math.max(1, ...values);
   return (
     <figure className="w-full">
-      <figcaption className="mb-4 mt-5 text-sm text-[#795d6c]">Milk by month (mL)</figcaption>
+      <figcaption className={compact ? 'mb-1 text-xs text-[#795d6c]' : 'mb-4 mt-3 text-sm text-[#795d6c] [@media(max-height:640px)]:my-1'}>Milk by month (L)</figcaption>
       <ul className="flex gap-1">
         {values.map((ml, i) => (
-          <li key={i} className="flex-1 text-sm text-[#795d6c]" title={months[i] + ' · ' + ml.toLocaleString() + ' mL'}>
-            <div aria-hidden className="mb-2 flex h-[clamp(8rem,23dvh,12rem)] items-end rounded-t-md bg-[#f1e7e2]">
+          <li key={i} className="flex-1 text-sm text-[#795d6c]" title={months[i] + ' · ' + formatLiters(ml)}>
+            <div aria-hidden className={`flex items-end rounded-t-md bg-[#f1e7e2] ${compact ? 'h-[clamp(2rem,calc(14dvh-3rem),6rem)]' : 'mb-2 h-[clamp(6rem,20dvh,12rem)] [@media(max-height:640px)]:h-[13dvh]'}`}>
               <div className="w-full rounded-t-md bg-[#874660]" style={{ height: ml / max * 100 + '%' }} />
             </div>
             <span aria-hidden>{months[i][0]}</span>
-            <span className="sr-only">{months[i]} {ml.toLocaleString()} mL</span>
+            <span className="sr-only">{months[i]} {formatLiters(ml)}</span>
           </li>
         ))}
       </ul>
@@ -31,7 +88,7 @@ function MonthlyChart({ values }: { values: number[] }) {
   );
 }
 
-function Highlights({ summary }: { summary: Summary }) {
+function Highlights({ summary, compact = false }: { summary: Summary; compact?: boolean }) {
   const { busiestDay, biggestMilkDay, largestPump } = summary;
   if (!busiestDay) return null;
   const records = [
@@ -42,6 +99,16 @@ function Highlights({ summary }: { summary: Summary }) {
     { title: 'Your biggest single pump', icon: Milk, date: largestPump?.date,
       value: largestPump && largestPump.ml.toLocaleString() + ' mL' },
   ];
+  if (compact) return (
+    <dl className="w-full divide-y divide-[#dfcfc9] text-left text-sm">
+      {records.map(({ title, value, date }) => (
+        <div key={title} className="flex items-center justify-between gap-2 py-[clamp(0.25rem,calc(3dvh-0.8rem),1rem)]">
+          <dt>{title}{date && <span className="block text-xs text-[#795d6c]">{format(date, 'MMM d, yyyy')}</span>}</dt>
+          <dd className="shrink-0 font-serif text-[clamp(1rem,5vw,1.5rem)]">{value ?? '—'}</dd>
+        </div>
+      ))}
+    </dl>
+  );
   return (
     <div className="w-full divide-y divide-[#dfcfc9] text-left">
       {records.map(({ title, icon: Icon, value, date }) => (
@@ -73,13 +140,14 @@ function Story({ summary }: { summary: Summary }) {
   const [step, setStep] = useState(0);
   const { days, count, totalMl, monthlyMl, minutes } = summary;
   const hours = Math.floor(minutes / 60);
+  const duration = (hours > 0 ? hours + ' hr ' : '') + minutes % 60 + ' min';
   const metric = 'w-full font-serif text-[clamp(2rem,12vw,4rem)] leading-tight tracking-tight';
   const slide = useRef<HTMLDivElement>(null);
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.altKey || event.metaKey || event.ctrlKey) return;
       if (event.key === 'ArrowLeft') setStep(current => Math.max(0, current - 1));
-      if (event.key === 'ArrowRight') setStep(current => Math.min(3, current + 1));
+      if (event.key === 'ArrowRight') setStep(current => Math.min(slideCount - 1, current + 1));
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
@@ -88,13 +156,13 @@ function Story({ summary }: { summary: Summary }) {
   return (
     <>
       <div className="relative flex grow">
-        <div ref={slide} className="mx-auto flex w-full max-w-lg flex-col gap-4 px-[clamp(1.25rem,6vw,2rem)] py-5 font-[Arial,sans-serif]">
+        <div ref={slide} className="mx-auto flex w-full max-w-lg flex-col gap-4 px-[clamp(1.25rem,6vw,2rem)] py-5 font-[Arial,sans-serif] [@media(max-height:640px)]:gap-1.5 [@media(max-height:640px)]:py-3">
           <Heading />
           <div className="flex gap-2" aria-hidden>
-            {[0, 1, 2, 3].map(i => <div key={i} className={`h-[3px] flex-1 rounded-full ${i <= step ? 'bg-[#71344e]' : 'bg-[#e9dcd8]'}`} />)}
+            {Array.from({ length: slideCount }, (_, i) => <div key={i} className={`h-[3px] flex-1 rounded-full ${i <= step ? 'bg-[#71344e]' : 'bg-[#e9dcd8]'}`} />)}
           </div>
           <div aria-live="polite" aria-atomic="true" className="flex grow min-w-0 flex-col items-center justify-center gap-4 [@media(max-height:640px)]:gap-2 text-center text-lg [overflow-wrap:anywhere]">
-            <span className="sr-only">Step {step + 1} of 4</span>
+            <span className="sr-only">Step {step + 1} of {slideCount}</span>
             {step === 0 && <>
               <img className="mb-3 h-[clamp(8rem,31dvh,17rem)] [@media(max-height:640px)]:h-[26dvh] object-contain" src="/wrapped-baby.webp" alt="" />
               <p className="w-full max-w-60">You pumped on</p>
@@ -102,23 +170,33 @@ function Story({ summary }: { summary: Summary }) {
               <p className="w-full">{count.toLocaleString()} {count === 1 ? 'session' : 'sessions'} in all.</p>
             </>}
             {step === 1 && <>
-              <p className="w-full max-w-60">Total milk pumped</p>
-              <h3 className={metric}>{totalMl.toLocaleString()} mL</h3>
+              <PumpedVolume ml={totalMl} />
+              <GallonIllustration ml={totalMl} />
               <MonthlyChart values={monthlyMl} />
             </>}
             {step === 2 && <Highlights summary={summary} />}
             {step === 3 && <>
               <img className="mb-3 h-[clamp(8rem,31dvh,17rem)] [@media(max-height:640px)]:h-[26dvh] object-contain" src="/wrapped-bottle.webp" alt="" />
               <p className="w-full">Time spent pumping</p>
-              <h3 className={metric}>{hours > 0 && hours + ' hr '}{minutes % 60} min</h3>
+              <h3 className={metric}>{duration}</h3>
               <p className="w-full max-w-64">Thank you for every minute of care.</p>
+            </>}
+            {step === 4 && <>
+              <PumpedVolume ml={totalMl} compact />
+              <dl className="grid w-full grid-cols-[1fr_1fr_1.6fr] divide-x divide-[#dfcfc9] border-y border-[#dfcfc9] py-2 [@media(max-height:640px)]:py-1 text-xs text-[#795d6c] [&_dd]:font-serif [&_dd]:text-[clamp(1rem,5vw,1.5rem)] [&_dd]:text-[#482339]">
+                <div><dt>Days</dt><dd>{days}</dd></div>
+                <div><dt>Sessions</dt><dd>{count.toLocaleString()}</dd></div>
+                <div><dt>Time pumping</dt><dd>{duration}</dd></div>
+              </dl>
+              <MonthlyChart values={monthlyMl} compact />
+              <Highlights summary={summary} compact />
             </>}
           </div>
         </div>
         <button type="button" aria-label="Previous slide" disabled={step === 0}
           className="absolute inset-y-0 left-0 w-1/2 cursor-pointer disabled:cursor-default focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-600"
           onClick={() => setStep(step - 1)} />
-        <button type="button" aria-label="Next slide" disabled={step === 3}
+        <button type="button" aria-label="Next slide" disabled={step === slideCount - 1}
           className="absolute inset-y-0 right-0 w-1/2 cursor-pointer disabled:cursor-default focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-600"
           onClick={() => setStep(step + 1)} />
       </div>
