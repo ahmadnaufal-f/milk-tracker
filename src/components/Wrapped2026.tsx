@@ -31,7 +31,7 @@ function PumpedVolume({ ml, compact = false }: { ml: number; compact?: boolean }
   return (
     <div className={compact ? 'flex w-full items-center justify-between text-left' : 'w-full'}>
       <div>
-        <p className={compact ? 'text-sm' : 'text-lg'}>Total milk pumped</p>
+        <p className={compact ? 'text-sm' : 'text-lg'}>{compact ? 'I pumped' : ml ? 'It all added up to' : 'Milk logged so far'}</p>
         <h3 className={compact
           ? 'font-serif text-[clamp(2rem,10vw,3.5rem)] leading-tight tracking-tight'
           : 'my-2 font-serif text-[clamp(3rem,16vw,5rem)] leading-tight tracking-tight'}>
@@ -92,11 +92,11 @@ function Highlights({ summary, compact = false }: { summary: Summary; compact?: 
   const { busiestDay, biggestMilkDay, largestPump } = summary;
   if (!busiestDay) return null;
   const records = [
-    { title: 'Your busiest day', icon: CalendarDays, date: busiestDay.date,
+    { title: compact ? 'My busiest day' : 'Your busiest day at the pump', icon: CalendarDays, date: busiestDay.date,
       value: busiestDay.sessions + (busiestDay.sessions === 1 ? ' session' : ' sessions') },
-    { title: 'Your biggest milk day', icon: Droplets, date: biggestMilkDay?.date,
+    { title: 'Most milk in one day', icon: Droplets, date: biggestMilkDay?.date,
       value: biggestMilkDay && biggestMilkDay.ml.toLocaleString() + ' mL' },
-    { title: 'Your biggest single pump', icon: Milk, date: largestPump?.date,
+    { title: 'Most milk in one session', icon: Milk, date: largestPump?.date,
       value: largestPump && largestPump.ml.toLocaleString() + ' mL' },
   ];
   if (compact) return (
@@ -127,20 +127,24 @@ function Highlights({ summary, compact = false }: { summary: Summary; compact?: 
   );
 }
 
-function Heading() {
+function Heading({ recap = false }: { recap?: boolean }) {
   return (
     <div className="pr-10">
-      <DialogTitle className="text-lg font-semibold tracking-tight">Milk Pump Wrapped</DialogTitle>
-      <DialogDescription className="mt-1 text-sm text-[#795d6c]">{new Date() < yearEnd ? '2026 so far' : 'Your 2026 in review'}</DialogDescription>
+      <DialogTitle className="text-lg font-semibold tracking-tight">{recap ? 'My year at the pump' : 'Milk Pump Wrapped'}</DialogTitle>
+      <DialogDescription className="mt-1 text-sm text-[#795d6c]">{recap && 'Milk Pump Wrapped · '}{new Date() < yearEnd ? '2026 so far' : recap ? '2026' : 'Your 2026 in review'}</DialogDescription>
     </div>
   );
 }
 
 function Story({ summary }: { summary: Summary }) {
   const [step, setStep] = useState(0);
-  const { days, count, totalMl, monthlyMl, minutes } = summary;
+  const { firstDay, days, count, totalMl, monthlyMl, minutes } = summary;
   const hours = Math.floor(minutes / 60);
   const duration = (hours > 0 ? hours + ' hr ' : '') + minutes % 60 + ' min';
+  const fullDays = Math.floor(hours / 24);
+  const timeNote = fullDays
+    ? `${minutes % 1440 ? 'Over ' : ''}${fullDays} full ${fullDays === 1 ? 'day' : 'days'}, just for pumping.`
+    : 'That’s just the pumping.';
   const metric = 'w-full font-serif text-[clamp(2rem,12vw,4rem)] leading-tight tracking-tight';
   const slide = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -157,7 +161,7 @@ function Story({ summary }: { summary: Summary }) {
     <>
       <div className="relative flex grow">
         <div ref={slide} className="mx-auto flex w-full max-w-lg flex-col gap-4 px-[clamp(1.25rem,6vw,2rem)] py-5 font-[Arial,sans-serif] [@media(max-height:640px)]:gap-1.5 [@media(max-height:640px)]:py-3">
-          <Heading />
+          <Heading recap={step === slideCount - 1} />
           <div className="flex gap-2" aria-hidden>
             {Array.from({ length: slideCount }, (_, i) => <div key={i} className={`h-[3px] flex-1 rounded-full ${i <= step ? 'bg-[#71344e]' : 'bg-[#e9dcd8]'}`} />)}
           </div>
@@ -165,9 +169,15 @@ function Story({ summary }: { summary: Summary }) {
             <span className="sr-only">Step {step + 1} of {slideCount}</span>
             {step === 0 && <>
               <img className="mb-3 h-[clamp(8rem,31dvh,17rem)] [@media(max-height:640px)]:h-[26dvh] object-contain" src="/wrapped-baby.webp" alt="" />
-              <p className="w-full max-w-60">You pumped on</p>
+              <p className="w-full">You made time to pump on</p>
               <h3 className={metric}>{days} {days === 1 ? 'day' : 'days'}</h3>
-              <p className="w-full">{count.toLocaleString()} {count === 1 ? 'session' : 'sessions'} in all.</p>
+              {firstDay && (
+                <p className="w-full max-w-80 text-balance">
+                  {days === 1
+                    ? `You logged ${count.toLocaleString()} ${count === 1 ? 'session' : 'sessions'} on ${format(firstDay, 'MMMM d')}.`
+                    : `${count.toLocaleString()} sessions since ${format(firstDay, 'MMMM d')}.`}
+                </p>
+              )}
             </>}
             {step === 1 && <>
               <PumpedVolume ml={totalMl} />
@@ -177,9 +187,9 @@ function Story({ summary }: { summary: Summary }) {
             {step === 2 && <Highlights summary={summary} />}
             {step === 3 && <>
               <img className="mb-3 h-[clamp(8rem,31dvh,17rem)] [@media(max-height:640px)]:h-[26dvh] object-contain" src="/wrapped-bottle.webp" alt="" />
-              <p className="w-full">Time spent pumping</p>
+              <p className="w-full">The time behind every drop</p>
               <h3 className={metric}>{duration}</h3>
-              <p className="w-full max-w-64">Thank you for every minute of care.</p>
+              <p className="w-full max-w-80 text-balance">{timeNote} Who’s counting the washing up?</p>
             </>}
             {step === 4 && <>
               <PumpedVolume ml={totalMl} compact />
@@ -200,7 +210,7 @@ function Story({ summary }: { summary: Summary }) {
           className="absolute inset-y-0 right-0 w-1/2 cursor-pointer disabled:cursor-default focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-600"
           onClick={() => setStep(step + 1)} />
       </div>
-      <ShareWrappedSlide key={step} slide={slide} step={step} summary={summary} />
+      <ShareWrappedSlide isRecap={step === slideCount - 1} key={step} slide={slide} step={step} summary={summary} />
     </>
   );
 }
@@ -223,7 +233,7 @@ function Recap({ uid }: { uid: string }) {
           <p role="alert">We couldn’t load your recap.</p>
           <Button onClick={() => { setResult(undefined); setAttempt(attempt + 1); }}>Try again</Button>
         </> : (
-          <p role="status">{result ? 'No 2026 sessions to show yet. Your recap begins with your first saved session from 2026.' : 'Gathering your sessions…'}</p>
+          <p role="status">{result ? 'No 2026 sessions yet. Save your first one to start your recap.' : 'Putting your year together…'}</p>
         )}
       </div>
     )}

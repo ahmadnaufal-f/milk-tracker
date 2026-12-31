@@ -14,6 +14,7 @@ describe('Wrapped 2026', () => {
       session('invalid'),
     ], new Date(2027, 1, 1));
     expect(summary).toEqual({
+      firstDay: new Date(2026, 0, 1),
       busiestDay: { date: new Date(2026, 0, 1), sessions: 2 },
       biggestMilkDay: { date: new Date(2026, 0, 1), ml: 180 },
       largestPump: { date: new Date(2026, 0, 1), ml: 90 },
@@ -32,6 +33,7 @@ describe('Wrapped 2026', () => {
       { ...session(new Date(2026, 3, 8)), volume: 150 },
     ];
     expect(summarizeWrapped(records, new Date(2027, 0, 1))).toMatchObject({
+      firstDay: early,
       busiestDay: { date: early, sessions: 2 },
       biggestMilkDay: { date: early, ml: 180 },
       largestPump: { date: new Date(2026, 3, 8), ml: 150 },

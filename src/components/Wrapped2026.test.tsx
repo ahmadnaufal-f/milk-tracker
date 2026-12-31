@@ -32,6 +32,7 @@ it('loads on demand, updates cached data and cleans up after the story', () => {
   act(() => update([{ startedAt: new Date(2026, 1, 2), duration: 65, volume: 120 }], false));
   expect(screen.queryByText(/Some sessions may be missing/)).toBeNull();
   expect(screen.getByText('1 day')).toBeVisible();
+  expect(screen.getByText('You logged 1 session on February 2.')).toBeVisible();
   click('Next slide');
   expect(screen.getByText('0.12 L')).toBeVisible();
   click('Previous slide');
@@ -46,7 +47,7 @@ it('loads on demand, updates cached data and cleans up after the story', () => {
   ], false));
   expect(screen.getByText('2 sessions')).toBeVisible();
   expect(screen.getAllByText('February 2, 2026')).toHaveLength(2);
-  expect(screen.getByText('Your biggest milk day')).toBeVisible();
+  expect(screen.getByText('Most milk in one day')).toBeVisible();
   expect(screen.getByText('220 mL')).toBeVisible();
   expect(screen.getByText('190 mL')).toBeVisible();
   expect(screen.getByText('March 12, 2026')).toBeVisible();
@@ -114,7 +115,7 @@ it('allows retry after a capture error and never downloads on share cancellation
   const download = vi.spyOn(HTMLAnchorElement.prototype, 'click');
   vi.mocked(toBlob).mockRejectedValueOnce(new Error('capture failed'));
   openSlide();
-  fireEvent.click(await screen.findByRole('button', { name: 'Retry capture' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Share' })).toBeEnabled());
   click('Share');
   await waitFor(() => expect(screen.getByRole('button', { name: 'Share' })).toBeEnabled());
@@ -137,12 +138,12 @@ it('uses 19-liter gallons and shares the full recap on slide five', async () => 
   expect(screen.getByText('19 L')).toBeVisible();
   expect(screen.getByText('1 gallon · 19 L each')).toBeVisible();
   for (let i = 0; i < 4; i++) fireEvent.keyDown(document, { key: 'ArrowRight' });
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Share' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Share my year' })).toBeEnabled());
   const captured = vi.mocked(toBlob).mock.calls.slice(-1)[0][0];
-  for (const text of ['19 L', '1 gallon', 'Days20', 'Sessions100', '25 hr 0 min', 'Milk by month', '5 sessions', '950 mL', '190 mL']) {
+  for (const text of ['My year at the pump', '19 L', '1 gallon', 'Days20', 'Sessions100', '25 hr 0 min', 'Milk by month', '5 sessions', '950 mL', '190 mL']) {
     expect(captured).toHaveTextContent(text);
   }
-  click('Share');
+  click('Share my year');
   await waitFor(() => expect(share).toHaveBeenCalledWith({
     files: [expect.objectContaining({ name: 'milk-pump-wrapped-2026-5.png' })],
   }));
